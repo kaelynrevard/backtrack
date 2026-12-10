@@ -1,0 +1,20 @@
+<%- include("partials/header") %>
+
+<h1><%= pageTitle %></h1>
+<p><%= introText %></p>
+
+<p class="collection-count">Total favorite songs: <strong><%= songs.length %></strong></p>
+
+<h2>Your Saved Tracks</h2>
+<div class="song-list">
+    <% songs.forEach((song) => { %>
+        <section class="song-card">
+            <h3><%= song.title %></h3>
+            <p><strong>Artist:</strong> <%= song.artist %></p>
+            <p><strong>Genre:</strong> <%= song.genre %></p>
+            <p><strong>Rating:</strong> <%= song.rating %> / 5</p>
+        </section>
+    <% }); %>
+</div>
+
+<%- include("partials/footer") %>
