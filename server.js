@@ -29,14 +29,14 @@ app.use((req, res, next) => {
 // Global site announcement middleware (shared across all EJS views via res.locals)
 app.use((req, res, next) => {
     res.locals.siteAnnouncement =
-        "Now streaming: Community Picks & Essential Albums — submit your favorite track below!";
+        "Now streaming: Community Picks & Essential Albums — explore your favorites or recommend a track!";
     next();
 });
 
 // Serve static assets from public/
 app.use(express.static("public"));
 
-// Structured 5-song catalog array
+// Structured 5-song catalog array (matches favorites.ejs fields: title, artist, genre, rating)
 const songs = [
     {
         id: 1,
@@ -45,8 +45,8 @@ const songs = [
         album: "Blonde",
         year: 2016,
         genre: "Alternative R&B",
-        description: "A two-part centerpiece built around a mid-song beat switch that divides the album in half.",
-        image: "/images/nights.jpg"
+        rating: 5,
+        description: "A two-part centerpiece built around a mid-song beat switch that divides the album in half."
     },
     {
         id: 2,
@@ -55,8 +55,8 @@ const songs = [
         album: "Currents",
         year: 2015,
         genre: "Psychedelic Pop",
-        description: "Seven-plus minutes of looping synth textures, vocoder hooks, and hypnotic percussion.",
-        image: "/images/let-it-happen.jpg"
+        rating: 5,
+        description: "Seven-plus minutes of looping synth textures, vocoder hooks, and hypnotic percussion."
     },
     {
         id: 3,
@@ -65,8 +65,8 @@ const songs = [
         album: "Stranger in the Alps",
         year: 2017,
         genre: "Indie Rock",
-        description: "Crisp guitar rhythms paired with sharp, candid songwriting.",
-        image: "/images/motion-sickness.jpg"
+        rating: 4.8,
+        description: "Crisp guitar rhythms paired with sharp, candid songwriting."
     },
     {
         id: 4,
@@ -75,8 +75,8 @@ const songs = [
         album: "Kid A",
         year: 2000,
         genre: "Electronic / Art Rock",
-        description: "Warm analog electric piano chords fractured into minimalist electronic loops.",
-        image: "/images/kid-a.jpg"
+        rating: 4.9,
+        description: "Warm analog electric piano chords fractured into minimalist electronic loops."
     },
     {
         id: 5,
@@ -85,26 +85,17 @@ const songs = [
         album: "Pure Heroine",
         year: 2013,
         genre: "Alt-Pop",
-        description: "A slow-building reflection on growing up set over pulsing, minimalist synth chords.",
-        image: "/images/ribs.jpg"
+        rating: 5,
+        description: "A slow-building reflection on growing up set over pulsing, minimalist synth chords."
     }
 ];
 
-// Home route
+// Home route (renders about.ejs with all expected variables)
 app.get("/", (req, res) => {
-    res.render("index", {
-        pageTitle: "Home",
-        activePage: "home",
-        featuredSongs: songs.slice(0, 3)
-    });
-});
-
-// Full catalog / songs route
-app.get("/songs", (req, res) => {
-    res.render("songs", {
-        pageTitle: "Track Catalog",
-        activePage: "songs",
-        songs: songs
+    res.render("about", {
+        pageTitle: "Welcome to BackTrack",
+        tagline: "Your personal music log & discovery hub.",
+        featuredCount: songs.length
     });
 });
 
@@ -112,18 +103,76 @@ app.get("/songs", (req, res) => {
 app.get("/about", (req, res) => {
     res.render("about", {
         pageTitle: "About BackTrack",
-        activePage: "about"
+        tagline: "Track the songs, artists, and albums you love.",
+        featuredCount: songs.length
+    });
+});
+
+// Favorites route (renders favorites.ejs with all expected variables)
+app.get("/favorites", (req, res) => {
+    res.render("favorites", {
+        pageTitle: "Favorite Tracks",
+        introText: "Browse our curated collection of top-rated songs and essential listens.",
+        songs: songs
     });
 });
 
 // Recommendation form GET route
 app.get("/recommend", (req, res) => {
-    res.render("recommend", {
-        pageTitle: "Recommend a Track",
-        activePage: "recommend",
-        submitted: false,
-        submission: null
-    });
+    res.send(`
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Recommend a Track | BackTrack</title>
+            <link rel="stylesheet" href="/css/styles.css">
+        </head>
+        <body>
+            <header class="site-header">
+                <div class="brand">
+                    <span class="brand-name">BackTrack</span>
+                    <span class="brand-tagline">Your personal music log &amp; discovery hub</span>
+                </div>
+                <nav aria-label="Main navigation">
+                    <a href="/">Home</a>
+                    <a href="/about">About</a>
+                    <a href="/favorites">Favorites</a>
+                    <a href="/recommend">Recommend</a>
+                </nav>
+            </header>
+            <div class="site-banner">
+                <p>Now streaming: Community Picks &amp; Essential Albums — explore your favorites or recommend a track!</p>
+            </div>
+            <main>
+                <h1>Recommend a Track</h1>
+                <p>Share a song that belongs in the BackTrack catalog.</p>
+                <form action="/recommend" method="POST">
+                    <p>
+                        <label for="listenerName">Your Name:</label><br>
+                        <input type="text" id="listenerName" name="listenerName" required>
+                    </p>
+                    <p>
+                        <label for="songTitle">Song Title:</label><br>
+                        <input type="text" id="songTitle" name="songTitle" required>
+                    </p>
+                    <p>
+                        <label for="artistName">Artist Name:</label><br>
+                        <input type="text" id="artistName" name="artistName" required>
+                    </p>
+                    <p>
+                        <label for="notes">Why do you love this track? (optional)</label><br>
+                        <textarea id="notes" name="notes" rows="4"></textarea>
+                    </p>
+                    <button type="submit">Submit Recommendation</button>
+                </form>
+            </main>
+            <footer class="site-footer">
+                <p>&copy; 2026 BackTrack &mdash; Track the songs, artists, and albums you love.</p>
+            </footer>
+        </body>
+        </html>
+    `);
 });
 
 // Recommendation form POST route with validation & sanitization
@@ -144,19 +193,46 @@ app.post("/recommend", (req, res) => {
         return res.status(400).send("Please complete all required fields.");
     }
 
-    const safeSubmission = {
-        listenerName: escapeHTML(listenerName.trim()),
-        songTitle: escapeHTML(songTitle.trim()),
-        artistName: escapeHTML(artistName.trim()),
-        notes: escapeHTML(notes.trim())
-    };
+    const safeListener = escapeHTML(listenerName.trim());
+    const safeSong = escapeHTML(songTitle.trim());
+    const safeArtist = escapeHTML(artistName.trim());
+    const safeNotes = escapeHTML(notes.trim());
 
-    res.render("recommend", {
-        pageTitle: "Recommendation Received",
-        activePage: "recommend",
-        submitted: true,
-        submission: safeSubmission
-    });
+    res.send(`
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Recommendation Received | BackTrack</title>
+            <link rel="stylesheet" href="/css/styles.css">
+        </head>
+        <body>
+            <header class="site-header">
+                <div class="brand">
+                    <span class="brand-name">BackTrack</span>
+                    <span class="brand-tagline">Your personal music log &amp; discovery hub</span>
+                </div>
+                <nav aria-label="Main navigation">
+                    <a href="/">Home</a>
+                    <a href="/about">About</a>
+                    <a href="/favorites">Favorites</a>
+                    <a href="/recommend">Recommend</a>
+                </nav>
+            </header>
+            <main>
+                <h1>Recommendation Received</h1>
+                <p>Thanks, <strong>${safeListener}</strong>! We logged your pick:</p>
+                <p><strong>${safeSong}</strong> by <strong>${safeArtist}</strong></p>
+                ${safeNotes ? `<p><strong>Notes:</strong> ${safeNotes}</p>` : ""}
+                <p><a href="/favorites">View Favorite Tracks</a> | <a href="/recommend">Submit Another</a></p>
+            </main>
+            <footer class="site-footer">
+                <p>&copy; 2026 BackTrack &mdash; Track the songs, artists, and albums you love.</p>
+            </footer>
+        </body>
+        </html>
+    `);
 });
 
 // JSON API endpoint for songs
